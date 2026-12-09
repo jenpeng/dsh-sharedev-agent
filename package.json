@@ -1,13 +1,26 @@
 {
   "name": "dsh-sharedev-agent",
   "version": "1.0.0",
-  "private": true,
-  "type": "module",
   "description": "ShareDev 专职 Agent preset + 环境自检插件：检测 dsh-sharedev 是否已安装与是否为最新。",
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "agent-preset",
+    "sharedev"
+  ],
+  "homepage": "https://github.com/jenpeng/dsh-sharedev-agent#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jenpeng/dsh-sharedev-agent.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jenpeng/dsh-sharedev-agent/issues"
+  },
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
   },
   "main": "index.js",
   "exports": {
@@ -15,13 +28,10 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
-  "dependencies": {},
-  "license": "MIT",
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "dsh-bundle",
-    "agent-preset",
-    "sharedev"
-  ]
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {}
 }
