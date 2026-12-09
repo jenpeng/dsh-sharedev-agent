@@ -1,0 +1,20 @@
+node_modules/
+dist/
+*.tgz
+
+# Local profile / tenant state — never commit
+.sharedev/session.json
+.sharedev/settings.json
+.dsh/
+*.local.json
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*

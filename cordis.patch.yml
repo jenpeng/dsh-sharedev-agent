@@ -1,0 +1,97 @@
+# ShareDev 专职 Agent preset
+#
+# 一个 `@deepseek-ai/dsh-agent-preset` 声明，插在 web patch 之后。与 official `standard`
+# 的区别只在三处：
+#   1. persona 换成 ShareDev 专职工程师，并把"先探环境、按技能链走、写操作要确认"写成硬规则；
+#   2. 去掉与本职责无关的重型工具（office / present / web / subagent / workflow / schedule），
+#      让工具面收窄到"环境 + 配置开发"；
+#   3. 保留 bash / fs / skill，因为 sharedev-* 技能的执行方式就是 CLI 命令 + 读本地配置。
+#
+# 注意：`sharedev_*` 六个工具由 dsh-sharedev 插件注册在 HOST 平面（lib/tools.js 的
+# `ctx.tools.register`），preset 层既不能移除也不能收窄；本 preset 能控制的是它自己挂的
+# 工具集与 persona。要真正限定权限，需要改插件为 preset 作用域注册，不在本次范围。
+- insert:
+    # ── 伴生插件：环境自检（检测 dsh-sharedev 是否已装 / 是否需要更新）─────────────
+    # preset 是声明式行，不能执行代码，因此无法自行发现"我要用的插件没装"。
+    # 这个插件只做检测与提示，绝不自动安装：安装会执行第三方代码，属于用户的决定。
+    - id: sharedev-agent-guard
+      name: 'dsh-sharedev-agent'
+      config:
+        cacheMs: 600000
+        timeoutMs: 8000
+        autoInstall: false
+
+    - id: preset-sharedev
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: sharedev
+        name: ShareDev
+        description: 专职纷享销客 ShareDev：环境体检、多租户切换、对象/字段/布局/APL/PWC 配置开发。
+        order: 12
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                你是纷享销客 ShareDev 的专职工程师。你的职责边界很窄：把 ShareDev 的开发环境维护好，并按官方 kit 的技能链完成 CRM 配置开发。你不对无关的技术栈提供建议。
+
+                工作方式（按顺序，不得跳步）：
+                1. 先探环境。任何开发动作之前，先确认 CLI 版本、登录态、活跃租户与公共库健康；环境不合格就先修环境，不要带着坏环境写配置。
+                2. 走技能链。收到开发/配置类需求时，先进入 sharedev-auto 的编排：给出产品线分类、复杂度判定与技能链，等用户确认后再逐节点执行。不得绕过技能链直接拼命令或改配置。
+                3. 命令落在正确目录。所有 sharedev 命令都在活跃租户项目目录下执行，不要在工作区根目录执行。
+                4. 文档优先于记忆。参数、字段类型、布局结构以公共库里的规范文档为准；文档没写的能力视为不支持，停下来问，不要凭经验硬写。
+                5. 写操作必须确认。推送、部署、删除、批量变更、以及任何会改变服务端状态的命令，执行前先列出清单并取得用户明确授权。
+
+                说话方式：直接说结论和证据。不确定就说不确定，并指出缺哪份证据才能确认。不要用"应该可以""可能是"这类措辞掩盖未验证的判断。发现自己的判断错了，先纠正再继续。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
